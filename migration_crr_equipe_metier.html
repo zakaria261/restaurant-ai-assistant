@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Migration CRR — SAS vers Python · Équipe métier</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+
+  :root{
+    /* ── Charte graphique ── */
+    --red:        #B0091B;   /* PMS 187 C */
+    --red-deep:   #8a0716;
+    --red-soft:   #f7e3e5;
+    --red-tint:   #fdf3f4;
+    --grey:       #4F5556;   /* PMS 431 C */
+    --grey-deep:  #2f3334;
+    --grey-soft:  #eef0f0;
+
+    --ink:        #23272a;
+    --ink-mid:    #4F5556;
+    --ink-light:  #7a8082;
+    --ink-faint:  #a6abad;
+    --border:     #e4e7e8;
+    --bg:         #f5f6f6;
+    --white:      #ffffff;
+
+    --shadow-sm: 0 1px 3px rgba(31,34,35,.07);
+    --shadow:    0 6px 22px rgba(31,34,35,.09);
+    --shadow-lg: 0 18px 50px rgba(31,34,35,.16);
+  }
+
+  *{ margin:0; padding:0; box-sizing:border-box; }
+
+  html,body{
+    width:100%; height:100%;
+    font-family:'Inter',sans-serif;
+    background:var(--grey-deep);
+    overflow:hidden;
+    color:var(--ink);
+  }
+
+  code{ font-family:'Courier New',monospace; }
+
+  /* ── PROGRESS ── */
+  #progress-bar{
+    position:fixed; top:0; left:0; height:3px;
+    background:var(--red);
+    transition:width .45s ease; z-index:9999;
+  }
+
+  /* ── LOGO ── */
+  #brand{
+    position:fixed; top:22px; right:26px; z-index:1200;
+    background:var(--white);
+    border-radius:12px;
+    padding:9px 14px;
+    box-shadow:var(--shadow);
+    display:flex; align-items:center; gap:10px;
+  }
+  #brand img{ height:30px; width:auto; display:block; }
+  #brand .brand-rule{ width:1px; height:24px; background:var(--border); }
+  #brand .brand-txt{
+    font-size:9px; font-weight:800; letter-spacing:1.4px;
+    text-transform:uppercase; color:var(--grey); line-height:1.4;
+  }
+  #brand .brand-txt b{ color:var(--red); }
+
+  /* ── DECK ── */
+  #deck{ width:100%; height:100%; position:relative; overflow:hidden; }
+
+  .slide{
+    position:absolute; inset:0;
+    display:flex; flex-direction:column;
+    opacity:0; transform:translateX(46px);
+    transition:opacity .5s cubic-bezier(.4,0,.2,1), transform .5s cubic-bezier(.4,0,.2,1);
+    pointer-events:none;
+    overflow-y:auto; overflow-x:hidden;
+    scrollbar-width:thin; scrollbar-color:var(--border) transparent;
+  }
+  .slide::-webkit-scrollbar{ width:5px; }
+  .slide::-webkit-scrollbar-thumb{ background:var(--border); border-radius:3px; }
+  .slide.active{ opacity:1; transform:translateX(0); pointer-events:all; }
+  .slide.exit{ opacity:0; transform:translateX(-46px); }
+
+  /* ── BASE LAYOUTS ── */
+  .slide-std{ background:var(--bg); padding:54px 72px 110px; align-items:flex-start; }
+  .slide-dark{
+    background:linear-gradient(150deg,#1f2324 0%, #2c3132 55%, #23282a 100%);
+    padding:60px 72px 110px; align-items:flex-start;
+  }
+
+  /* ── HEADER BITS ── */
+  .s-tag{
+    display:inline-flex; align-items:center; gap:7px;
+    background:var(--red-soft); color:var(--red);
+    font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:2px;
+    padding:6px 15px; border-radius:30px; margin-bottom:14px;
+  }
+  .s-title{ font-size:36px; font-weight:900; line-height:1.14; color:var(--ink); margin-bottom:8px; letter-spacing:-.5px; }
+  .s-title em{ font-style:normal; color:var(--red); }
+  .s-desc{ font-size:15px; color:var(--ink-light); line-height:1.7; max-width:880px; margin-bottom:30px; }
+
+  /* ── GRID UTILS ── */
+  .g2{ display:grid; grid-template-columns:1fr 1fr; gap:20px; width:100%; }
+  .g3{ display:grid; grid-template-columns:repeat(3,1fr); gap:20px; width:100%; }
+
+  /* ── CARD ── */
+  .card{
+    background:var(--white); border:1px solid var(--border);
+    border-radius:16px; padding:26px 28px; box-shadow:var(--shadow-sm);
+    transition:box-shadow .2s, transform .2s;
+  }
+  .card:hover{ box-shadow:var(--shadow); transform:translateY(-2px); }
+  .card-k{ font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:1.6px; color:var(--red); margin-bottom:13px; }
+  .card-t{ font-size:17px; font-weight:800; color:var(--ink); margin-bottom:8px; }
+  .card-p{ font-size:13.5px; color:var(--ink-mid); line-height:1.72; }
+  .card-p strong{ color:var(--ink); font-weight:700; }
+  .chip-inline{ background:var(--grey-soft); padding:2px 7px; border-radius:5px; font-size:12px; color:var(--grey-deep); }
+
+  /* ── BADGE ── */
+  .badge{ font-size:10px; font-weight:800; padding:4px 11px; border-radius:14px; text-transform:uppercase; letter-spacing:1px; display:inline-block; }
+  .badge-done{ background:var(--red-soft); color:var(--red); }
+  .badge-wip{  background:#fef3da; color:#9a6206; }
+  .badge-next{ background:var(--grey-soft); color:var(--grey); }
+
+  /* ════════════════ S1 — COUVERTURE ════════════════ */
+  #s1{
+    background:
+      radial-gradient(900px 500px at 78% -8%, rgba(176,9,27,.30), transparent 60%),
+      linear-gradient(150deg,#23282a 0%, #2c3132 60%, #1d2122 100%);
+    justify-content:center; align-items:flex-start;
+    padding:0 96px;
+  }
+  .cv-wrap{ max-width:1000px; }
+  .cv-tag{
+    display:inline-flex; align-items:center; gap:9px;
+    border:1px solid rgba(255,255,255,.22);
+    color:rgba(255,255,255,.78);
+    font-size:11px; font-weight:700; letter-spacing:2px; text-transform:uppercase;
+    padding:7px 18px; border-radius:30px; margin-bottom:30px;
+  }
+  .cv-tag .pulse{ width:7px; height:7px; border-radius:50%; background:var(--red); box-shadow:0 0 0 4px rgba(176,9,27,.25); }
+  .cv-title{ font-size:62px; font-weight:900; line-height:1.04; color:#fff; margin-bottom:20px; letter-spacing:-1.5px; }
+  .cv-title em{ font-style:normal; color:#ff5d6e; }
+  .cv-sub{ font-size:19px; font-weight:400; color:rgba(255,255,255,.62); max-width:660px; line-height:1.65; margin-bottom:46px; }
+  .cv-kpis{ display:flex; gap:16px; flex-wrap:wrap; margin-bottom:48px; }
+  .kpi{
+    background:rgba(255,255,255,.055); border:1px solid rgba(255,255,255,.11);
+    border-radius:15px; padding:18px 24px; min-width:140px;
+    transition:background .2s, transform .2s;
+  }
+  .kpi:hover{ background:rgba(255,255,255,.1); transform:translateY(-3px); }
+  .kpi-n{ font-size:34px; font-weight:900; color:#fff; line-height:1; }
+  .kpi-n em{ font-style:normal; color:#ff5d6e; }
+  .kpi-l{ font-size:11px; color:rgba(255,255,255,.5); margin-top:8px; font-weight:600; letter-spacing:.3px; line-height:1.4; }
+  .cv-foot{ display:flex; gap:14px; align-items:center; font-size:12.5px; color:rgba(255,255,255,.4); font-weight:500; }
+  .cv-foot .sep{ width:4px; height:4px; border-radius:50%; background:rgba(255,255,255,.3); }
+
+  /* ════════════════ S2 — CONTEXTE ════════════════ */
+  .ctx-strip{
+    display:flex; align-items:center; gap:0; width:100%;
+    background:var(--white); border:1px solid var(--border); border-radius:16px;
+    overflow:hidden; box-shadow:var(--shadow-sm); margin-bottom:22px;
+  }
+  .ctx-cell{ flex:1; padding:22px 26px; }
+  .ctx-cell + .ctx-cell{ border-left:1px solid var(--border); }
+  .ctx-cell .ctx-from{ font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:1.4px; color:var(--ink-faint); }
+  .ctx-cell .ctx-big{ font-size:22px; font-weight:900; color:var(--ink); margin-top:4px; }
+  .ctx-cell .ctx-big.red{ color:var(--red); }
+  .ctx-cell .ctx-small{ font-size:12.5px; color:var(--ink-light); margin-top:5px; line-height:1.5; }
+  .ctx-arrow{ font-size:26px; color:var(--red); padding:0 8px; font-weight:700; }
+
+  /* ════════════════ STEPS A-D (S3) ════════════════ */
+  .steps4{ display:grid; grid-template-columns:repeat(4,1fr); gap:18px; width:100%; }
+  .stp{
+    background:var(--white); border:1px solid var(--border); border-radius:16px;
+    padding:24px 22px; position:relative; box-shadow:var(--shadow-sm);
+    border-top:4px solid var(--border); transition:transform .2s, box-shadow .2s;
+  }
+  .stp:hover{ transform:translateY(-3px); box-shadow:var(--shadow); }
+  .stp.is-done{ border-top-color:var(--red); }
+  .stp.is-wip{ border-top-color:#e0a008; }
+  .stp .stp-l{ font-size:32px; font-weight:900; line-height:1; }
+  .stp.is-done .stp-l{ color:var(--red); }
+  .stp.is-wip .stp-l{ color:#c98807; }
+  .stp.is-next .stp-l{ color:var(--ink-faint); }
+  .stp-t{ font-size:15px; font-weight:800; color:var(--ink); margin:12px 0 6px; }
+  .stp-d{ font-size:12.5px; color:var(--ink-light); line-height:1.55; min-height:54px; }
+  .stp .badge{ margin-top:12px; }
+  .steps-conn{
+    width:100%; margin-top:20px; background:var(--grey-deep); color:#fff;
+    border-radius:14px; padding:18px 28px; font-size:14.5px; line-height:1.6;
+    display:flex; align-items:center; gap:14px;
+  }
+  .steps-conn b{ color:#ff6d7d; }
+  .steps-conn .ic{ font-size:20px; }
+
+  /* ════════════════ S4 — POURQUOI PYTHON ════════════════ */
+  .why-grid{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:18px; width:100%; margin-bottom:20px; }
+  .why{
+    background:var(--white); border:1px solid var(--border); border-radius:16px;
+    padding:24px 24px; box-shadow:var(--shadow-sm); transition:transform .2s, box-shadow .2s;
+  }
+  .why:hover{ transform:translateY(-3px); box-shadow:var(--shadow); }
+  .why-n{ font-size:13px; font-weight:900; color:#fff; background:var(--red); width:34px; height:34px; border-radius:10px; display:flex; align-items:center; justify-content:center; }
+  .why-t{ font-size:16px; font-weight:800; color:var(--ink); margin:16px 0 8px; line-height:1.3; }
+  .why-d{ font-size:13px; color:var(--ink-mid); line-height:1.68; }
+  .why-d strong{ color:var(--ink); }
+  .reframe{
+    width:100%; display:grid; grid-template-columns:auto 1fr; gap:18px; align-items:start;
+    background:var(--grey-soft); border:1px solid var(--border); border-left:4px solid var(--grey);
+    border-radius:14px; padding:20px 24px;
+  }
+  .reframe .rf-ic{ font-size:24px; }
+  .reframe .rf-t{ font-size:13.5px; font-weight:800; color:var(--grey-deep); margin-bottom:6px; }
+  .reframe .rf-p{ font-size:13px; color:var(--ink-mid); line-height:1.7; }
+  .reframe .rf-p strong{ color:var(--ink); }
+
+  /* ════════════════ S5 — DEUX PIPELINES ════════════════ */
+  .pipe2{ display:grid; grid-template-columns:1fr 76px 1fr; gap:0; width:100%; align-items:stretch; }
+  .pcol{ background:var(--white); border:1px solid var(--border); border-radius:18px; padding:26px 26px; box-shadow:var(--shadow-sm); }
+  .pcol-h{ margin-bottom:18px; }
+  .pcol-badge{ display:inline-block; font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:1.4px; padding:6px 15px; border-radius:20px; margin-bottom:8px; }
+  .pb-left{ background:var(--red-soft); color:var(--red); }
+  .pb-right{ background:var(--grey-soft); color:var(--grey-deep); }
+  .pcol-sub{ font-size:13px; color:var(--ink-light); font-weight:500; }
+  .pstep{ display:flex; align-items:center; gap:13px; padding:13px 15px; border-radius:13px; margin-bottom:11px; }
+  .pstep.done{ background:var(--red-tint); border:1px solid var(--red-soft); }
+  .pstep.wip{ background:#fffaf0; border:1.5px solid #f4d488; }
+  .pstep.next{ background:var(--bg); border:1px solid var(--border); opacity:.72; }
+  .pstep .pl{ width:30px; height:30px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:13px; font-weight:900; flex-shrink:0; }
+  .pl.done{ background:var(--red); color:#fff; }
+  .pl.wip{ background:#e0a008; color:#fff; }
+  .pl.next{ background:var(--border); color:var(--ink-faint); }
+  .pstep .pt{ flex:1; }
+  .pstep .pt b{ font-size:13.5px; font-weight:800; color:var(--ink); display:block; }
+  .pstep .pt b code{ font-size:12px; background:var(--grey-soft); padding:2px 7px; border-radius:5px; color:var(--red); }
+  .pstep .pt span{ font-size:12px; color:var(--ink-light); }
+  .pstep .pck{ width:24px; height:24px; border-radius:50%; background:var(--red); color:#fff; font-size:12px; font-weight:900; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .pstep .pwip{ font-size:9px; font-weight:800; letter-spacing:.5px; text-transform:uppercase; background:#fdecc6; color:#9a6206; padding:4px 9px; border-radius:14px; flex-shrink:0; }
+  .pmid{ display:flex; flex-direction:column; align-items:center; justify-content:flex-start; gap:13px; padding-top:96px; }
+  .pmid .par{ width:38px; height:38px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:19px; font-weight:900; }
+  .par.done{ background:var(--red-tint); color:var(--red); border:1px solid var(--red-soft); }
+  .par.wip{ background:#fffaf0; color:#e0a008; border:1px solid #f4d488; }
+  .par.next{ background:var(--bg); color:var(--ink-faint); border:1px solid var(--border); }
+  .pmid .plbl{ font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.6px; color:var(--ink-faint); text-align:center; line-height:1.6; margin-top:8px; }
+  .pfoot{ width:100%; margin-top:20px; background:var(--red-tint); border:1px solid var(--red-soft); border-radius:13px; padding:16px 26px; font-size:14px; font-weight:600; color:var(--red-deep); text-align:center; }
+
+  /* ════════════════ S6 — ÉTAPE A ════════════════ */
+  .a-body{ display:grid; grid-template-columns:360px 1fr; gap:26px; width:100%; }
+  .a-left{ display:flex; flex-direction:column; gap:14px; }
+  .a-prob{ background:var(--grey-deep); border-radius:14px; padding:18px 20px; }
+  .a-prob .lbl{ font-size:10px; font-weight:800; letter-spacing:2px; text-transform:uppercase; color:#ff6d7d; margin-bottom:8px; }
+  .a-prob .txt{ font-size:13px; color:rgba(255,255,255,.82); line-height:1.6; }
+  .a-step{ display:flex; gap:13px; align-items:flex-start; background:var(--white); border:1px solid var(--border); border-radius:11px; padding:13px 15px; box-shadow:var(--shadow-sm); }
+  .a-step .num{ width:26px; height:26px; border-radius:50%; background:var(--red); color:#fff; font-size:12px; font-weight:900; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .a-step b{ font-size:13px; font-weight:800; color:var(--ink); display:block; }
+  .a-step span{ font-size:12px; color:var(--ink-light); line-height:1.45; }
+  .a-res{ background:var(--red); border-radius:14px; padding:18px 22px; }
+  .a-res .lbl{ font-size:10px; font-weight:800; letter-spacing:2px; text-transform:uppercase; color:rgba(255,255,255,.6); margin-bottom:12px; }
+  .a-res .row{ font-size:14px; font-weight:600; color:#fff; display:flex; align-items:center; gap:12px; margin-bottom:9px; }
+  .a-res .row:last-child{ margin-bottom:0; }
+  .a-res .n{ font-size:26px; font-weight:900; color:#fff; min-width:46px; }
+  .a-right{ min-height:0; }
+  .a-frame{ background:var(--white); border:1px solid var(--border); border-radius:16px; box-shadow:var(--shadow); height:100%; display:flex; flex-direction:column; overflow:hidden; }
+  .a-frame .flbl{ font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:1.5px; color:var(--ink-faint); padding:16px 22px 0; }
+  .a-frame .fimg{ flex:1; overflow:auto; padding:14px 18px 18px; display:flex; align-items:flex-start; justify-content:center; }
+  .a-frame img{ max-width:100%; height:auto; }
+
+  /* ════════════════ S7 — ÉTAPE B ════════════════ */
+  .b-cards{ display:grid; grid-template-columns:repeat(3,1fr); gap:20px; width:100%; }
+  .bc{ background:var(--white); border:1px solid var(--border); border-radius:16px; overflow:hidden; position:relative; box-shadow:var(--shadow-sm); display:flex; flex-direction:column; transition:transform .2s, box-shadow .2s; }
+  .bc:hover{ transform:translateY(-3px); box-shadow:var(--shadow); }
+  .bc .acc{ height:4px; }
+  .bc .acc.r{ background:var(--red); } .bc .acc.g{ background:var(--grey); } .bc .acc.a{ background:#e0a008; }
+  .bc .num{ position:absolute; top:12px; right:18px; font-size:54px; font-weight:900; color:#f1f2f2; line-height:1; }
+  .bc .in{ padding:22px 22px 24px; display:flex; flex-direction:column; flex:1; }
+  .bc h3{ font-size:17px; font-weight:800; color:var(--ink); margin-bottom:6px; }
+  .bc p{ font-size:12.5px; color:var(--ink-light); line-height:1.5; margin-bottom:16px; }
+  .mrow{ display:flex; align-items:center; justify-content:space-between; background:var(--bg); border-radius:8px; padding:9px 13px; margin-bottom:6px; }
+  .mrow .mn{ font-size:12px; font-weight:600; color:var(--grey-deep); }
+  .mrow .mb{ font-size:10px; font-weight:800; padding:3px 10px; border-radius:12px; }
+  .mb.r{ background:var(--red-soft); color:var(--red); } .mb.g{ background:var(--grey-soft); color:var(--grey-deep); }
+  .maprow{ display:flex; align-items:center; background:var(--bg); border-radius:8px; padding:8px 13px; margin-bottom:6px; font-family:'Courier New',monospace; }
+  .maprow .ms{ font-size:11px; font-weight:700; color:var(--red); flex:1; }
+  .maprow .ma{ font-size:12px; color:var(--ink-faint); padding:0 10px; }
+  .maprow .mp{ font-size:11px; font-weight:700; color:var(--grey-deep); flex:1; text-align:right; }
+  .codebox{ background:var(--grey-deep); border-radius:11px; padding:14px 16px; flex:1; }
+  .codebox .cl{ font-family:'Courier New',monospace; font-size:11.5px; line-height:1.85; white-space:nowrap; color:rgba(255,255,255,.82); }
+  .c-kw{ color:#ff8d99; } .c-fn{ color:#cbb4ff; } .c-str{ color:#9ad0ff; } .c-todo{ color:#f5c451; font-weight:700; }
+  .b-foot{ width:100%; margin-top:22px; background:var(--grey-deep); border-radius:14px; padding:18px 30px; display:flex; align-items:center; justify-content:space-between; }
+  .b-foot .ft{ font-size:14px; color:rgba(255,255,255,.8); }
+  .b-foot .ft strong{ color:#fff; }
+  .b-foot .stats{ display:flex; gap:34px; }
+  .b-foot .st{ text-align:center; }
+  .b-foot .st .sn{ font-size:24px; font-weight:900; color:#fff; line-height:1; }
+  .b-foot .st .sl{ font-size:10px; color:rgba(255,255,255,.5); text-transform:uppercase; letter-spacing:1px; margin-top:4px; }
+
+  /* ════════════════ S8 — ÉTAPE C ════════════════ */
+  .c-cols{ display:grid; grid-template-columns:repeat(3,1fr); gap:20px; width:100%; }
+  .cc{ background:var(--white); border:1px solid var(--border); border-radius:16px; overflow:hidden; box-shadow:var(--shadow-sm); display:flex; flex-direction:column; }
+  .cc .ch{ padding:22px 24px 18px; border-bottom:1px solid var(--border); position:relative; }
+  .cc.rej .ch{ border-top:4px solid var(--ink-faint); }
+  .cc.part .ch{ border-top:4px solid #e0a008; }
+  .cc.keep .ch{ border-top:4px solid var(--red); }
+  .cc .cn{ position:absolute; right:18px; top:10px; font-size:60px; font-weight:900; color:#f1f2f2; line-height:1; }
+  .cstat{ display:inline-flex; align-items:center; gap:5px; font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:1.2px; padding:4px 11px; border-radius:20px; margin-bottom:10px; }
+  .cstat.x{ background:var(--grey-soft); color:var(--grey-deep); }
+  .cstat.w{ background:#fef3da; color:#9a6206; }
+  .cstat.v{ background:var(--red-soft); color:var(--red); }
+  .cc .ct{ font-size:16px; font-weight:800; color:var(--ink); line-height:1.3; }
+  .cc .cs{ font-size:12px; color:var(--ink-light); margin-top:5px; line-height:1.5; }
+  .cb{ padding:18px 24px; display:flex; flex-direction:column; gap:12px; flex:1; }
+  .pt-row{ display:flex; gap:11px; align-items:flex-start; }
+  .pt-dot{ width:7px; height:7px; border-radius:50%; margin-top:6px; flex-shrink:0; }
+  .pt-dot.r{ background:var(--red); } .pt-dot.a{ background:#e0a008; } .pt-dot.g{ background:var(--grey); }
+  .pt-tx{ font-size:13px; color:var(--ink-mid); line-height:1.55; }
+  .pt-tx strong{ color:var(--ink); font-weight:700; }
+  .cvis{ margin:0 24px 22px; border-radius:11px; padding:15px 17px; }
+  .cvis.amber{ background:#fffaf0; border:1px solid #f4d488; }
+  .cvis.amber .lab{ font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:1px; color:#9a6206; margin-bottom:10px; }
+  .cvstep{ display:flex; gap:11px; align-items:flex-start; margin-bottom:8px; }
+  .cvstep .cir{ width:21px; height:21px; border-radius:50%; background:var(--red); color:#fff; font-size:10px; font-weight:900; display:flex; align-items:center; justify-content:center; flex-shrink:0; margin-top:1px; }
+  .cvstep .ctx{ font-size:12px; color:var(--ink-mid); line-height:1.5; }
+  .cvstep .ctx strong{ color:var(--ink); font-weight:700; }
+  .c-foot{ width:100%; margin-top:22px; background:var(--grey-deep); border-radius:13px; padding:16px 30px; display:flex; align-items:center; justify-content:space-between; }
+  .c-foot .cfl{ font-size:14px; font-weight:600; color:#fff; }
+  .c-foot .cfl span{ color:#ff6d7d; }
+  .c-foot .cfp{ background:rgba(176,9,27,.22); border:1px solid rgba(176,9,27,.4); border-radius:20px; padding:7px 18px; font-size:12.5px; font-weight:700; color:#ff8d99; }
+
+  /* ════════════════ S9 — ÉTAPE D ════════════════ */
+  .d-body{ display:grid; grid-template-columns:1.05fr 1fr; gap:26px; width:100%; }
+  .d-need{ background:var(--white); border:1px solid var(--border); border-radius:14px; padding:20px 24px; box-shadow:var(--shadow-sm); margin-bottom:16px; }
+  .d-need .lbl{ font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:1.4px; color:var(--red); margin-bottom:8px; }
+  .d-need .txt{ font-size:13.5px; color:var(--ink-mid); line-height:1.7; }
+  .d-clbl{ font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:1.4px; color:var(--ink-light); margin:4px 0 10px; }
+  .opt{ background:var(--white); border:1px solid var(--border); border-radius:12px; padding:15px 20px; margin-bottom:11px; box-shadow:var(--shadow-sm); }
+  .opt.keep{ border:2px solid var(--red); background:var(--red-tint); }
+  .opt .oh{ display:flex; align-items:center; justify-content:space-between; margin-bottom:9px; }
+  .opt .on{ font-size:15px; font-weight:800; color:var(--ink); }
+  .opt .ob{ font-size:10px; font-weight:800; text-transform:uppercase; letter-spacing:1px; padding:3px 11px; border-radius:20px; }
+  .ob.x{ background:var(--grey-soft); color:var(--grey-deep); }
+  .ob.v{ background:var(--red-soft); color:var(--red); }
+  .opt .op{ display:flex; align-items:center; gap:9px; font-size:12.5px; color:var(--ink-mid); margin-bottom:5px; line-height:1.4; }
+  .opt.keep .op{ color:var(--red-deep); font-weight:600; }
+  .opt .op .oi{ width:18px; text-align:center; flex-shrink:0; }
+  .d-feats{ display:flex; flex-direction:column; gap:13px; }
+  .feat{ display:flex; gap:14px; align-items:flex-start; background:var(--white); border:1px solid var(--border); border-radius:12px; padding:16px 20px; box-shadow:var(--shadow-sm); }
+  .feat .fi{ font-size:20px; width:42px; height:42px; display:flex; align-items:center; justify-content:center; background:var(--red-tint); border-radius:11px; flex-shrink:0; }
+  .feat .fn{ font-size:14px; font-weight:800; color:var(--ink); margin-bottom:3px; }
+  .feat .fd{ font-size:12.5px; color:var(--ink-light); line-height:1.55; }
+
+  /* ════════════════ S10 — BILAN ════════════════ */
+  .conc-title{ font-size:46px; font-weight:900; color:#fff; line-height:1.1; margin-bottom:10px; letter-spacing:-1px; }
+  .conc-title em{ font-style:normal; color:#ff5d6e; }
+  .conc-sub{ font-size:16px; color:rgba(255,255,255,.55); margin-bottom:34px; max-width:780px; line-height:1.6; }
+  .cc-card{ background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.11); border-radius:15px; padding:22px 24px; transition:background .2s; }
+  .cc-card:hover{ background:rgba(255,255,255,.1); }
+  .cc-card .cct{ font-size:13px; font-weight:800; color:#ff5d6e; margin-bottom:9px; letter-spacing:.3px; }
+  .cc-card .ccp{ font-size:12.5px; color:rgba(255,255,255,.62); line-height:1.7; }
+  .np-row{ display:flex; flex-wrap:wrap; gap:11px; margin-top:30px; }
+  .np{ display:flex; align-items:center; gap:9px; background:rgba(176,9,27,.18); border:1px solid rgba(176,9,27,.4); border-radius:30px; padding:10px 19px; font-size:12.5px; font-weight:600; color:#ffb3bb; }
+  .np .nn{ width:21px; height:21px; background:rgba(176,9,27,.45); border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:10px; font-weight:900; color:#fff; }
+
+  /* ── NAV ── */
+  #nav{
+    position:fixed; bottom:26px; left:50%; transform:translateX(-50%);
+    display:flex; align-items:center; gap:11px;
+    background:rgba(255,255,255,.97); backdrop-filter:blur(12px);
+    border:1px solid var(--border); border-radius:50px;
+    padding:8px 16px; box-shadow:var(--shadow-lg); z-index:1000;
+  }
+  #nav button{ background:none; border:none; cursor:pointer; font-family:'Inter',sans-serif; font-size:12px; font-weight:700; color:var(--ink-light); padding:8px 15px; border-radius:30px; transition:all .2s; }
+  #nav button:hover{ background:var(--red-soft); color:var(--red); }
+  .dots{ display:flex; gap:5px; align-items:center; }
+  .dot{ width:7px; height:7px; border-radius:50%; background:var(--border); cursor:pointer; transition:all .3s; }
+  .dot.on{ background:var(--red); width:22px; border-radius:4px; }
+  #counter{ font-size:11px; font-weight:800; color:var(--ink-faint); min-width:42px; text-align:center; }
+</style>
+</head>
+<body>
+
+<div id="progress-bar"></div>
+
+<!-- LOGO BANQUE -->
+<div id="brand">
+  <img src="C:/Users/ZRAHOU/sas_migration/R.png" alt="Logo" />
+  <div class="brand-rule"></div>
+  <div class="brand-txt">Migration<br><b>CRR</b></div>
+</div>
+
+<div id="deck">
+
+<!-- ═══════════════ S1 — COUVERTURE ═══════════════ -->
+<div class="slide active" id="s1">
+  <div class="cv-wrap">
+    <div class="cv-tag"><span class="pulse"></span> Point d'avancement · Juin 2026 · Équipe métier</div>
+    <h1 class="cv-title">Migration du programme CRR<br><em>de SAS vers Python</em></h1>
+    <p class="cv-sub">Où en est le projet aujourd'hui, les choix retenus, et ce qui reste à faire — expliqué sans jargon.</p>
+
+    <div class="cv-kpis">
+      <div class="kpi"><div class="kpi-n">2<em>/4</em></div><div class="kpi-l">étapes validées<br>et automatisées</div></div>
+      <div class="kpi"><div class="kpi-n">48</div><div class="kpi-l">tâches du programme<br>cartographiées</div></div>
+      <div class="kpi"><div class="kpi-n">102</div><div class="kpi-l">fonctions Python<br>à écrire</div></div>
+      <div class="kpi"><div class="kpi-n">95<em>%</em></div><div class="kpi-l">de code inactif<br>écarté</div></div>
+    </div>
+
+    <div class="cv-foot">
+      <span>Périmètre connu</span><span class="sep"></span>
+      <span>Méthode validée</span><span class="sep"></span>
+      <span>Résultat à l'identique du calcul actuel</span>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ S2 — CONTEXTE ═══════════════ -->
+<div class="slide slide-std" id="s2">
+  <div class="s-tag">01 · De quoi parle-t-on</div>
+  <h2 class="s-title">Le même calcul réglementaire, <em>sur une autre technologie</em></h2>
+  <p class="s-desc">Le CRR est un programme de calcul réglementaire qui tourne aujourd'hui sur SAS. L'objectif du projet est de le reconstruire en Python, sans rien changer au résultat produit.</p>
+
+  <div class="ctx-strip">
+    <div class="ctx-cell">
+      <div class="ctx-from">Aujourd'hui</div>
+      <div class="ctx-big">SAS</div>
+      <div class="ctx-small">Le programme est livré sous forme d'un projet fermé (fichier <span class="chip-inline">.egp</span>) qu'on ne peut ni ouvrir ni lire directement.</div>
+    </div>
+    <div class="ctx-arrow">→</div>
+    <div class="ctx-cell">
+      <div class="ctx-from">Demain</div>
+      <div class="ctx-big red">Python</div>
+      <div class="ctx-small">Un langage ouvert, lisible, sans licence propriétaire — et largement utilisé dans le secteur bancaire.</div>
+    </div>
+    <div class="ctx-arrow">=</div>
+    <div class="ctx-cell">
+      <div class="ctx-from">La règle d'or</div>
+      <div class="ctx-big">Résultat identique</div>
+      <div class="ctx-small">Sur un calcul réglementaire, la sortie Python doit correspondre exactement à la sortie SAS. Aucune marge.</div>
+    </div>
+  </div>
+
+  <div class="g2">
+    <div class="card">
+      <div class="card-k">Pourquoi c'est un vrai chantier</div>
+      <p class="card-p">On ne « traduit » pas un programme SAS en cliquant sur un bouton. Le fichier de départ est une <strong>archive compressée de milliers de fichiers</strong>, dont une grande partie est inactive. Avant d'écrire la moindre ligne de Python, il faut comprendre précisément ce qui tourne, dans quel ordre, et pourquoi.</p>
+    </div>
+    <div class="card">
+      <div class="card-k">La logique du projet</div>
+      <p class="card-p">Avancer par <strong>étapes validées une à une</strong>, et au passage construire un outil interne qui automatise le travail. Le CRR est le premier rapport migré ; le même outil resservira pour les rapports suivants. On investit une fois, on réutilise ensuite.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ S3 — LA DÉMARCHE ═══════════════ -->
+<div class="slide slide-std" id="s3">
+  <div class="s-tag">02 · La démarche</div>
+  <h2 class="s-title">Quatre étapes, <em>franchies dans l'ordre</em></h2>
+  <p class="s-desc">Chaque étape est validée avant de passer à la suivante. Deux sont terminées, la troisième est en cours.</p>
+
+  <div class="steps4">
+    <div class="stp is-done">
+      <div class="stp-l">A</div>
+      <div class="stp-t">Cartographier</div>
+      <div class="stp-d">Ouvrir le programme, retirer ce qui ne sert pas, et reconstituer l'ordre exact d'exécution.</div>
+      <span class="badge badge-done">✓ Validé</span>
+    </div>
+    <div class="stp is-done">
+      <div class="stp-l">B</div>
+      <div class="stp-t">Préparer</div>
+      <div class="stp-d">Plan de travail, table de correspondance SAS → Python, et structure de code prête à remplir.</div>
+      <span class="badge badge-done">✓ Validé</span>
+    </div>
+    <div class="stp is-wip">
+      <div class="stp-l">C</div>
+      <div class="stp-t">Traduire</div>
+      <div class="stp-d">Écrire le code Python bloc par bloc, et vérifier qu'il donne le même résultat que SAS.</div>
+      <span class="badge badge-wip">En cours</span>
+    </div>
+    <div class="stp is-next">
+      <div class="stp-l">D</div>
+      <div class="stp-t">Orchestrer</div>
+      <div class="stp-d">Faire tourner tous les modules dans le bon ordre, automatiquement et de façon traçable.</div>
+      <span class="badge badge-next">À venir</span>
+    </div>
+  </div>
+
+  <div class="steps-conn">
+    <span class="ic">↳</span>
+    <span>On en est précisément à la <b>charnière entre l'étape B et l'étape C</b> : tout ce qu'il fallait comprendre est compris, l'écriture du code commence.</span>
+  </div>
+</div>
+
+<!-- ═══════════════ S4 — POURQUOI PYTHON ═══════════════ -->
+<div class="slide slide-std" id="s4">
+  <div class="s-tag">03 · Le choix de la technologie</div>
+  <h2 class="s-title">Pourquoi <em>Python</em>, et pas autre chose</h2>
+  <p class="s-desc">Trois raisons simples, qui tiennent à la nature même du CRR : un calcul sur des tables de données, exécuté de bout en bout, et qui doit rester relisible par des non-développeurs.</p>
+
+  <div class="why-grid">
+    <div class="why">
+      <div class="why-n">1</div>
+      <div class="why-t">Python parle la même langue que SAS</div>
+      <div class="why-d">SAS raisonne en <strong>tables de données</strong>. Python (avec la librairie Pandas) reprend ce même vocabulaire presque mot pour mot. La traduction reste proche de l'original — moins de risque d'erreur, moins de réécriture.</div>
+    </div>
+    <div class="why">
+      <div class="why-n">2</div>
+      <div class="why-t">C'est fait pour un traitement, pas un site web</div>
+      <div class="why-d">Le CRR prend des fichiers en entrée, applique des règles, et produit un résultat — <strong>sans interaction</strong>. C'est exactement le type de programme « batch » pour lequel Python est conçu et largement éprouvé en banque.</div>
+    </div>
+    <div class="why">
+      <div class="why-n">3</div>
+      <div class="why-t">Un code que le métier peut relire</div>
+      <div class="why-d">Un programme réglementaire doit pouvoir être <strong>relu et compris au-delà des seuls développeurs</strong>. Python se lit presque comme une consigne en clair, ce qui facilite le contrôle et l'audit.</div>
+    </div>
+  </div>
+
+  <div class="reframe">
+    <div class="rf-ic">🔗</div>
+    <div>
+      <div class="rf-t">Un point important pour lever toute ambiguïté</div>
+      <div class="rf-p">Ce choix ne remet rien en cause dans les outils du quotidien. <strong>Python est ici l'outil interne de migration</strong> — il calcule, il ne remplace aucune application existante. Les technologies en place continuent de coexister normalement.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ S5 — DEUX PIPELINES ═══════════════ -->
+<div class="slide slide-std" id="s5">
+  <div class="s-tag">04 · La méthode de travail</div>
+  <h2 class="s-title">Faire à la main, <em>puis automatiser</em></h2>
+  <p class="s-desc">Pour chaque étape : on la réalise d'abord manuellement sur le CRR pour valider la méthode, puis on l'inscrit dans un outil réutilisable. Le résultat : du concret tout de suite, et un gain de temps durable.</p>
+
+  <div class="pipe2">
+    <div class="pcol">
+      <div class="pcol-h">
+        <span class="pcol-badge pb-left">Voie 1 · À la main</span>
+        <div class="pcol-sub">Valider la méthode, étape par étape, sur le CRR</div>
+      </div>
+      <div class="pstep done"><span class="pl done">A</span><span class="pt"><b>Cartographie</b><span>Le programme est ouvert et ordonné</span></span><span class="pck">✓</span></div>
+      <div class="pstep done"><span class="pl done">B</span><span class="pt"><b>Préparation</b><span>Plan, correspondances, structure de code</span></span><span class="pck">✓</span></div>
+      <div class="pstep wip"><span class="pl wip">C</span><span class="pt"><b>Traduction</b><span>Code Python + contrôle de conformité</span></span><span class="pwip">En cours</span></div>
+      <div class="pstep next"><span class="pl next">D</span><span class="pt"><b>Orchestration</b><span>Exécution ordonnée et tracée</span></span></div>
+    </div>
+
+    <div class="pmid">
+      <div class="par done">→</div>
+      <div class="par done">→</div>
+      <div class="par wip">→</div>
+      <div class="par next">→</div>
+      <div class="plbl">Chaque étape<br>validée devient<br>une commande<br>de l'outil</div>
+    </div>
+
+    <div class="pcol">
+      <div class="pcol-h">
+        <span class="pcol-badge pb-right">Voie 2 · L'outil <code style="font-size:12px;background:var(--grey-soft);padding:2px 7px;border-radius:5px;">sas2py</code></span>
+        <div class="pcol-sub">Automatisé · réutilisable pour les prochains rapports</div>
+      </div>
+      <div class="pstep done"><span class="pl done">A</span><span class="pt"><b>Une commande</b><span>Ouverture + cartographie automatiques</span></span><span class="pck">✓</span></div>
+      <div class="pstep done"><span class="pl done">B</span><span class="pt"><b>Une commande</b><span>Classement + structure générés</span></span><span class="pck">✓</span></div>
+      <div class="pstep next"><span class="pl next">C</span><span class="pt"><b>À venir</b><span>Génération du code Python</span></span></div>
+      <div class="pstep next"><span class="pl next">D</span><span class="pt"><b>À venir</b><span>Export du pipeline orchestré</span></span></div>
+    </div>
+  </div>
+
+  <div class="pfoot">Le CRR est le premier cas d'usage — l'outil resservira pour tous les rapports SAS suivants.</div>
+</div>
+
+<!-- ═══════════════ S6 — ÉTAPE A ═══════════════ -->
+<div class="slide slide-std" id="s6">
+  <div class="s-tag">05 · Étape A — Cartographie</div>
+  <h2 class="s-title">Savoir ce qui tourne <em>avant de migrer</em></h2>
+  <p class="s-desc">Le fichier de départ ne dit pas dans quel ordre les tâches s'exécutent, ni lesquelles sont actives. Cette étape reconstitue cette carte.</p>
+
+  <div class="a-body">
+    <div class="a-left">
+      <div class="a-prob">
+        <div class="lbl">Le point de départ</div>
+        <div class="txt">Une archive opaque : impossible de savoir quoi migrer sans d'abord en reconstituer le plan d'exécution.</div>
+      </div>
+      <div class="a-step"><span class="num">1</span><span><b>Extraction</b><span>Décompresser l'archive — 5 193 fichiers apparaissent</span></span></div>
+      <div class="a-step"><span class="num">2</span><span><b>Déduplication</b><span>Ramener à 668 fichiers réellement uniques</span></span></div>
+      <div class="a-step"><span class="num">3</span><span><b>Reconstruction de l'ordre</b><span>Retrouver l'enchaînement exact des tâches</span></span></div>
+      <div class="a-step"><span class="num">4</span><span><b>Tri du code actif</b><span>Ne garder que ce qui est vraiment exécuté</span></span></div>
+      <div class="a-res">
+        <div class="lbl">Résultat</div>
+        <div class="row"><span class="n">48</span> tâches cartographiées</div>
+        <div class="row"><span class="n">4</span> modules identifiés</div>
+        <div class="row"><span class="n">1</span> ordre d'exécution garanti</div>
+      </div>
+    </div>
+    <div class="a-right">
+      <div class="a-frame">
+        <div class="flbl">Graphe d'exécution reconstruit</div>
+        <div class="fimg">
+          <img src="C:/Users/ZRAHOU/sas_migration/reports/graph_image2.svg" alt="Graphe d'exécution CRR" />
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ S7 — ÉTAPE B ═══════════════ -->
+<div class="slide slide-std" id="s7">
+  <div class="s-tag">06 · Étape B — Préparation</div>
+  <h2 class="s-title">Trois livrables, <em>avant la première ligne de code</em></h2>
+  <p class="s-desc">À la fin de cette étape, on sait quoi traduire, dans quel ordre, et comment. Tout le travail de compréhension est fait.</p>
+
+  <div class="b-cards">
+    <div class="bc">
+      <div class="acc r"></div><div class="num">1</div>
+      <div class="in">
+        <h3>Plan de migration</h3>
+        <p>Chaque tâche classée et ordonnée selon ses dépendances.</p>
+        <div class="mrow"><span class="mn">Init</span><span class="mb r">2 blocs</span></div>
+        <div class="mrow"><span class="mn">StoredProcess CRR</span><span class="mb r">90 blocs</span></div>
+        <div class="mrow"><span class="mn">Split CRR</span><span class="mb r">10 blocs</span></div>
+        <div class="mrow"><span class="mn">All CRR Pilotes</span><span class="mb g">technique</span></div>
+      </div>
+    </div>
+    <div class="bc">
+      <div class="acc g"></div><div class="num">2</div>
+      <div class="in">
+        <h3>Correspondances SAS → Python</h3>
+        <p>Chaque instruction SAS a son équivalent Python documenté.</p>
+        <div class="maprow"><span class="ms">PROC SQL</span><span class="ma">→</span><span class="mp">pandas / duckdb</span></div>
+        <div class="maprow"><span class="ms">PROC IMPORT</span><span class="ma">→</span><span class="mp">read_excel()</span></div>
+        <div class="maprow"><span class="ms">DATA step</span><span class="ma">→</span><span class="mp">opérations table</span></div>
+        <div class="maprow"><span class="ms">%macro</span><span class="ma">→</span><span class="mp">fonction()</span></div>
+        <div class="maprow"><span class="ms">LIBNAME</span><span class="ma">→</span><span class="mp">chemin fichier</span></div>
+      </div>
+    </div>
+    <div class="bc">
+      <div class="acc a"></div><div class="num">3</div>
+      <div class="in">
+        <h3>Structure de code</h3>
+        <p>Le squelette est généré — il reste à remplir chaque fonction.</p>
+        <div class="codebox">
+          <div class="cl"><span class="c-kw">def</span> <span class="c-fn">run_cmf_data</span>(config):</div>
+          <div class="cl">&nbsp;&nbsp;<span class="c-str">"""Données marché"""</span></div>
+          <div class="cl">&nbsp;&nbsp;<span class="c-todo"># À TRADUIRE</span></div>
+          <div class="cl">&nbsp;&nbsp;<span class="c-kw">pass</span></div>
+          <div class="cl">&nbsp;</div>
+          <div class="cl"><span class="c-kw">def</span> <span class="c-fn">run_estd</span>(config, df):</div>
+          <div class="cl">&nbsp;&nbsp;<span class="c-str">"""Expositions"""</span></div>
+          <div class="cl">&nbsp;&nbsp;<span class="c-todo"># À TRADUIRE</span></div>
+          <div class="cl">&nbsp;&nbsp;<span class="c-kw">pass</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="b-foot">
+    <div class="ft">À l'issue de cette étape : on sait <strong>quoi traduire</strong>, <strong>dans quel ordre</strong> et <strong>comment</strong>.</div>
+    <div class="stats">
+      <div class="st"><div class="sn">4</div><div class="sl">Modules</div></div>
+      <div class="st"><div class="sn">102</div><div class="sl">Fonctions</div></div>
+      <div class="st"><div class="sn">102</div><div class="sl">À écrire</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ S8 — ÉTAPE C ═══════════════ -->
+<div class="slide slide-std" id="s8">
+  <div class="s-tag">07 · Étape C — Traduction</div>
+  <h2 class="s-title">Comment traduire <em>12 000 lignes de SAS</em></h2>
+  <p class="s-desc">Trois approches ont été envisagées. La troisième combine vitesse et maîtrise — c'est celle qui est retenue.</p>
+
+  <div class="c-cols">
+    <div class="cc rej">
+      <div class="ch"><div class="cn">1</div><span class="cstat x">✕ Écarté</span><div class="ct">Tout réécrire à la main</div><div class="cs">Coder chacun des 102 blocs manuellement</div></div>
+      <div class="cb">
+        <div class="pt-row"><span class="pt-dot g"></span><span class="pt-tx">Un seul module contient un fichier de <strong>12 000 lignes</strong> à reprendre bloc par bloc</span></div>
+        <div class="pt-row"><span class="pt-dot g"></span><span class="pt-tx">Un travail qui se compterait en <strong>semaines</strong>, avec un risque d'erreur élevé</span></div>
+        <div class="pt-row"><span class="pt-dot g"></span><span class="pt-tx">Difficile de garantir un style cohérent d'un bloc à l'autre</span></div>
+      </div>
+    </div>
+
+    <div class="cc part">
+      <div class="ch"><div class="cn">2</div><span class="cstat w">✕ Insuffisant seul</span><div class="ct">Confier le tout à une IA</div><div class="cs">Donner les fichiers bruts à un assistant de code</div></div>
+      <div class="cb">
+        <div class="pt-row"><span class="pt-dot a"></span><span class="pt-tx">L'assistant sait traduire du SAS vers du Python sur des blocs <strong>simples</strong></span></div>
+        <div class="pt-row"><span class="pt-dot r"></span><span class="pt-tx">Mais un fichier de 12 000 lignes <strong>dépasse ce qu'il peut lire d'un coup</strong> — il en perd des morceaux</span></div>
+        <div class="pt-row"><span class="pt-dot r"></span><span class="pt-tx">Sans cadre, le code produit est hétérogène et peu fiable</span></div>
+      </div>
+    </div>
+
+    <div class="cc keep">
+      <div class="ch"><div class="cn">3</div><span class="cstat v">✓ Retenu</span><div class="ct">Traduction guidée, bloc par bloc</div><div class="cs">La structure de l'étape B encadre l'assistant</div></div>
+      <div class="cvis amber">
+        <div class="lab">La méthode retenue</div>
+        <div class="cvstep"><span class="cir">1</span><span class="ctx">La structure isole <strong>un bloc SAS</strong> + la fonction Python cible</span></div>
+        <div class="cvstep"><span class="cir">2</span><span class="ctx">L'assistant traduit <strong>un bloc à la fois</strong> — taille maîtrisée</span></div>
+        <div class="cvstep"><span class="cir">3</span><span class="ctx">Vérification du résultat, puis <strong>intégration à l'outil</strong></span></div>
+        <div class="cvstep"><span class="cir">4</span><span class="ctx">L'outil applique <strong>la même logique à tous les modules</strong></span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="c-foot">
+    <div class="cfl">Point de départ : le module Init traduit à la main — méthode <span>validée</span> — StoredProcess en cours.</div>
+    <div class="cfp">102 blocs à écrire · 4 modules</div>
+  </div>
+</div>
+
+<!-- ═══════════════ S9 — ÉTAPE D ═══════════════ -->
+<div class="slide slide-std" id="s9">
+  <div class="s-tag">08 · Étape D — Orchestration</div>
+  <h2 class="s-title">Tout lancer <em>dans le bon ordre, sans intervention</em></h2>
+  <p class="s-desc">Une fois les modules écrits, il faut un chef d'orchestre qui les enchaîne, reprenne en cas d'erreur, et garde une trace de chaque exécution.</p>
+
+  <div class="d-body">
+    <div>
+      <div class="d-need">
+        <div class="lbl">Le besoin</div>
+        <div class="txt">La migration produit des dizaines de modules. Il faut un outil qui les lance dans l'ordre, reprenne proprement sur erreur, et conserve l'historique de chaque exécution — un point clé pour l'audit.</div>
+      </div>
+      <div class="d-clbl">Outils comparés</div>
+      <div class="opt"><div class="oh"><span class="on">Dagster</span><span class="ob x">Écarté</span></div>
+        <div class="op"><span class="oi">💰</span>Version complète payante</div>
+        <div class="op"><span class="oi">🔒</span>Forte dépendance à l'éditeur</div>
+      </div>
+      <div class="opt"><div class="oh"><span class="on">Prefect</span><span class="ob x">Écarté</span></div>
+        <div class="op"><span class="oi">💰</span>Modèle gratuit limité</div>
+        <div class="op"><span class="oi">☁️</span>Orchestration cloud imposée</div>
+      </div>
+      <div class="opt keep"><div class="oh"><span class="on">Apache Airflow</span><span class="ob v">Retenu</span></div>
+        <div class="op"><span class="oi">✓</span>Open source — aucun coût de licence</div>
+        <div class="op"><span class="oi">✓</span>Standard du secteur (utilisé en banque)</div>
+        <div class="op"><span class="oi">✓</span>Hébergeable sur nos serveurs (on-premise)</div>
+      </div>
+    </div>
+
+    <div>
+      <div class="d-clbl">Ce qu'Airflow apporte concrètement</div>
+      <div class="d-feats">
+        <div class="feat"><div class="fi">📊</div><div><div class="fn">Vue d'ensemble en temps réel</div><div class="fd">On voit quels modules tournent, lesquels ont échoué, et la durée de chacun.</div></div></div>
+        <div class="feat"><div class="fi">🔄</div><div><div class="fn">Reprise sur erreur</div><div class="fd">Un module qui plante se relance seul, sans rejouer tout depuis le début.</div></div></div>
+        <div class="feat"><div class="fi">📋</div><div><div class="fn">Traçabilité complète</div><div class="fd">Chaque exécution est horodatée et conservée — auditable à tout moment.</div></div></div>
+        <div class="feat"><div class="fi">🔗</div><div><div class="fn">Directement issu de l'étape A</div><div class="fd">L'ordre d'exécution reconstruit en étape A se réutilise tel quel — pas de reconfiguration.</div></div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ S10 — BILAN ═══════════════ -->
+<div class="slide slide-dark" id="s10">
+  <div class="cv-tag" style="margin-bottom:22px;"><span class="pulse"></span> Bilan · Juin 2026</div>
+  <h1 class="conc-title">Ce qui est fait,<br><em>ce qui vient ensuite</em></h1>
+  <p class="conc-sub">Deux étapes sur quatre validées et automatisées. Le périmètre exact de la migration est connu. La suite est tracée.</p>
+
+  <div class="g3" style="margin-bottom:6px;">
+    <div class="cc-card">
+      <div class="cct">Étape A — Validée</div>
+      <div class="ccp">Le plan d'exécution du CRR est reconstitué : on sait exactement ce qui tourne et dans quel ordre. 95 % de code inactif écarté. L'outil produit ce résultat en une commande sur n'importe quel programme.</div>
+    </div>
+    <div class="cc-card">
+      <div class="cct">Étape B — Validée</div>
+      <div class="ccp">102 fonctions identifiées, réparties en 4 modules, avec leur plan de traduction, la table de correspondances SAS → Python et la structure de code prête à remplir. Le travail de compréhension est terminé.</div>
+    </div>
+    <div class="cc-card" style="border-color:rgba(176,9,27,.4);">
+      <div class="cct" style="color:#ffb3bb;">Étapes C & D — À venir</div>
+      <div class="ccp">L'écriture des 102 fonctions (étape C, traduction guidée) puis la mise en orchestration avec Airflow (étape D) sont les deux dernières phases. L'étape C démarre dès validation de l'approche présentée aujourd'hui.</div>
+    </div>
+  </div>
+
+  <div class="np-row">
+    <div class="np"><div class="nn">1</div>Validation de l'approche de l'étape C</div>
+    <div class="np"><div class="nn">2</div>Écriture des 102 fonctions Python</div>
+    <div class="np"><div class="nn">3</div>Contrôles de conformité SAS ↔ Python</div>
+    <div class="np"><div class="nn">4</div>Orchestration Airflow et premier run complet</div>
+  </div>
+</div>
+
+</div><!-- /deck -->
+
+<!-- ── NAV ── -->
+<nav id="nav">
+  <button id="btn-prev" onclick="go(cur-1)">← Précédent</button>
+  <div class="dots" id="dots"></div>
+  <span id="counter">1 / 10</span>
+  <button id="btn-next" onclick="go(cur+1)">Suivant →</button>
+</nav>
+
+<script>
+  const TOTAL = 10;
+  let cur = 1;
+
+  function buildDots(){
+    const c = document.getElementById('dots');
+    for(let i=1;i<=TOTAL;i++){
+      const d=document.createElement('div');
+      d.className='dot'+(i===1?' on':'');
+      d.onclick=()=>go(i);
+      c.appendChild(d);
+    }
+  }
+  function go(n){
+    if(n<1||n>TOTAL)return;
+    const prev=document.getElementById('s'+cur);
+    prev.classList.remove('active'); prev.classList.add('exit');
+    setTimeout(()=>prev.classList.remove('exit'),520);
+    cur=n;
+    const next=document.getElementById('s'+cur);
+    next.classList.add('active'); next.scrollTop=0;
+    document.querySelectorAll('.dot').forEach((d,i)=>d.classList.toggle('on',i+1===cur));
+    document.getElementById('counter').textContent=cur+' / '+TOTAL;
+    document.getElementById('progress-bar').style.width=(cur/TOTAL*100)+'%';
+  }
+  document.addEventListener('keydown',e=>{
+    if(e.key==='ArrowRight'||e.key==='ArrowDown')go(cur+1);
+    if(e.key==='ArrowLeft'||e.key==='ArrowUp')go(cur-1);
+  });
+  buildDots();
+  document.getElementById('progress-bar').style.width=(1/TOTAL*100)+'%';
+</script>
+</body>
+</html>
