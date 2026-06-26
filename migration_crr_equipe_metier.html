@@ -124,38 +124,20 @@
   .badge-wip{  background:#fef3da; color:#9a6206; }
   .badge-next{ background:var(--grey-soft); color:var(--grey); }
 
-  /* ════════════════ S1 — COUVERTURE ════════════════ */
+  /* ════════════════ S1 — COUVERTURE (épurée) ════════════════ */
   #s1{
-    background:
-      radial-gradient(900px 500px at 78% -8%, rgba(176,9,27,.30), transparent 60%),
-      linear-gradient(150deg,#23282a 0%, #2c3132 60%, #1d2122 100%);
-    justify-content:center; align-items:flex-start;
-    padding:0 96px;
+    background:var(--white);
+    justify-content:center; align-items:center;
+    padding:0 96px; text-align:center;
+  }
+  #s1::before{
+    content:""; position:absolute; top:0; left:0; right:0; height:6px;
+    background:var(--red);
   }
   .cv-wrap{ max-width:1000px; }
-  .cv-tag{
-    display:inline-flex; align-items:center; gap:9px;
-    border:1px solid rgba(255,255,255,.22);
-    color:rgba(255,255,255,.78);
-    font-size:11px; font-weight:700; letter-spacing:2px; text-transform:uppercase;
-    padding:7px 18px; border-radius:30px; margin-bottom:30px;
-  }
-  .cv-tag .pulse{ width:7px; height:7px; border-radius:50%; background:var(--red); box-shadow:0 0 0 4px rgba(176,9,27,.25); }
-  .cv-title{ font-size:62px; font-weight:900; line-height:1.04; color:#fff; margin-bottom:20px; letter-spacing:-1.5px; }
-  .cv-title em{ font-style:normal; color:#ff5d6e; }
-  .cv-sub{ font-size:19px; font-weight:400; color:rgba(255,255,255,.62); max-width:660px; line-height:1.65; margin-bottom:46px; }
-  .cv-kpis{ display:flex; gap:16px; flex-wrap:wrap; margin-bottom:48px; }
-  .kpi{
-    background:rgba(255,255,255,.055); border:1px solid rgba(255,255,255,.11);
-    border-radius:15px; padding:18px 24px; min-width:140px;
-    transition:background .2s, transform .2s;
-  }
-  .kpi:hover{ background:rgba(255,255,255,.1); transform:translateY(-3px); }
-  .kpi-n{ font-size:34px; font-weight:900; color:#fff; line-height:1; }
-  .kpi-n em{ font-style:normal; color:#ff5d6e; }
-  .kpi-l{ font-size:11px; color:rgba(255,255,255,.5); margin-top:8px; font-weight:600; letter-spacing:.3px; line-height:1.4; }
-  .cv-foot{ display:flex; gap:14px; align-items:center; font-size:12.5px; color:rgba(255,255,255,.4); font-weight:500; }
-  .cv-foot .sep{ width:4px; height:4px; border-radius:50%; background:rgba(255,255,255,.3); }
+  .cv-title{ font-size:64px; font-weight:900; line-height:1.06; color:var(--ink); letter-spacing:-1.8px; }
+  .cv-title em{ font-style:normal; color:var(--red); }
+  .cv-rule{ width:84px; height:4px; background:var(--red); border-radius:4px; margin:34px auto 0; }
 
   /* ════════════════ S2 — CONTEXTE ════════════════ */
   .ctx-strip{
@@ -193,7 +175,7 @@
     border-radius:14px; padding:18px 28px; font-size:14.5px; line-height:1.6;
     display:flex; align-items:center; gap:14px;
   }
-  .steps-conn b{ color:#ff6d7d; }
+  .steps-conn b{ color:#e21d2e; }
   .steps-conn .ic{ font-size:20px; }
 
   /* ════════════════ S4 — POURQUOI PYTHON ════════════════ */
@@ -251,7 +233,7 @@
   .a-body{ display:grid; grid-template-columns:360px 1fr; gap:26px; width:100%; }
   .a-left{ display:flex; flex-direction:column; gap:14px; }
   .a-prob{ background:var(--grey-deep); border-radius:14px; padding:18px 20px; }
-  .a-prob .lbl{ font-size:10px; font-weight:800; letter-spacing:2px; text-transform:uppercase; color:#ff6d7d; margin-bottom:8px; }
+  .a-prob .lbl{ font-size:10px; font-weight:800; letter-spacing:2px; text-transform:uppercase; color:#e21d2e; margin-bottom:8px; }
   .a-prob .txt{ font-size:13px; color:rgba(255,255,255,.82); line-height:1.6; }
   .a-step{ display:flex; gap:13px; align-items:flex-start; background:var(--white); border:1px solid var(--border); border-radius:11px; padding:13px 15px; box-shadow:var(--shadow-sm); }
   .a-step .num{ width:26px; height:26px; border-radius:50%; background:var(--red); color:#fff; font-size:12px; font-weight:900; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
@@ -288,7 +270,7 @@
   .maprow .mp{ font-size:11px; font-weight:700; color:var(--grey-deep); flex:1; text-align:right; }
   .codebox{ background:var(--grey-deep); border-radius:11px; padding:14px 16px; flex:1; }
   .codebox .cl{ font-family:'Courier New',monospace; font-size:11.5px; line-height:1.85; white-space:nowrap; color:rgba(255,255,255,.82); }
-  .c-kw{ color:#ff8d99; } .c-fn{ color:#cbb4ff; } .c-str{ color:#9ad0ff; } .c-todo{ color:#f5c451; font-weight:700; }
+  .c-kw{ color:#e85562; } .c-fn{ color:#cbb4ff; } .c-str{ color:#9ad0ff; } .c-todo{ color:#f5c451; font-weight:700; }
   .b-foot{ width:100%; margin-top:22px; background:var(--grey-deep); border-radius:14px; padding:18px 30px; display:flex; align-items:center; justify-content:space-between; }
   .b-foot .ft{ font-size:14px; color:rgba(255,255,255,.8); }
   .b-foot .ft strong{ color:#fff; }
@@ -326,8 +308,8 @@
   .cvstep .ctx strong{ color:var(--ink); font-weight:700; }
   .c-foot{ width:100%; margin-top:22px; background:var(--grey-deep); border-radius:13px; padding:16px 30px; display:flex; align-items:center; justify-content:space-between; }
   .c-foot .cfl{ font-size:14px; font-weight:600; color:#fff; }
-  .c-foot .cfl span{ color:#ff6d7d; }
-  .c-foot .cfp{ background:rgba(176,9,27,.22); border:1px solid rgba(176,9,27,.4); border-radius:20px; padding:7px 18px; font-size:12.5px; font-weight:700; color:#ff8d99; }
+  .c-foot .cfl span{ color:#e21d2e; }
+  .c-foot .cfp{ background:rgba(176,9,27,.22); border:1px solid rgba(176,9,27,.4); border-radius:20px; padding:7px 18px; font-size:12.5px; font-weight:700; color:#e85562; }
 
   /* ════════════════ S9 — ÉTAPE D ════════════════ */
   .d-body{ display:grid; grid-template-columns:1.05fr 1fr; gap:26px; width:100%; }
@@ -353,14 +335,14 @@
 
   /* ════════════════ S10 — BILAN ════════════════ */
   .conc-title{ font-size:46px; font-weight:900; color:#fff; line-height:1.1; margin-bottom:10px; letter-spacing:-1px; }
-  .conc-title em{ font-style:normal; color:#ff5d6e; }
+  .conc-title em{ font-style:normal; color:#e21d2e; }
   .conc-sub{ font-size:16px; color:rgba(255,255,255,.55); margin-bottom:34px; max-width:780px; line-height:1.6; }
   .cc-card{ background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.11); border-radius:15px; padding:22px 24px; transition:background .2s; }
   .cc-card:hover{ background:rgba(255,255,255,.1); }
-  .cc-card .cct{ font-size:13px; font-weight:800; color:#ff5d6e; margin-bottom:9px; letter-spacing:.3px; }
+  .cc-card .cct{ font-size:13px; font-weight:800; color:#e21d2e; margin-bottom:9px; letter-spacing:.3px; }
   .cc-card .ccp{ font-size:12.5px; color:rgba(255,255,255,.62); line-height:1.7; }
   .np-row{ display:flex; flex-wrap:wrap; gap:11px; margin-top:30px; }
-  .np{ display:flex; align-items:center; gap:9px; background:rgba(176,9,27,.18); border:1px solid rgba(176,9,27,.4); border-radius:30px; padding:10px 19px; font-size:12.5px; font-weight:600; color:#ffb3bb; }
+  .np{ display:flex; align-items:center; gap:9px; background:rgba(176,9,27,.18); border:1px solid rgba(176,9,27,.4); border-radius:30px; padding:10px 19px; font-size:12.5px; font-weight:600; color:#f0a3aa; }
   .np .nn{ width:21px; height:21px; background:rgba(176,9,27,.45); border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:10px; font-weight:900; color:#fff; }
 
   /* ── NAV ── */
@@ -395,22 +377,8 @@
 <!-- ═══════════════ S1 — COUVERTURE ═══════════════ -->
 <div class="slide active" id="s1">
   <div class="cv-wrap">
-    <div class="cv-tag"><span class="pulse"></span> Point d'avancement · Juin 2026 · Équipe métier</div>
     <h1 class="cv-title">Migration du programme CRR<br><em>de SAS vers Python</em></h1>
-    <p class="cv-sub">Où en est le projet aujourd'hui, les choix retenus, et ce qui reste à faire — expliqué sans jargon.</p>
-
-    <div class="cv-kpis">
-      <div class="kpi"><div class="kpi-n">2<em>/4</em></div><div class="kpi-l">étapes validées<br>et automatisées</div></div>
-      <div class="kpi"><div class="kpi-n">48</div><div class="kpi-l">tâches du programme<br>cartographiées</div></div>
-      <div class="kpi"><div class="kpi-n">102</div><div class="kpi-l">fonctions Python<br>à écrire</div></div>
-      <div class="kpi"><div class="kpi-n">95<em>%</em></div><div class="kpi-l">de code inactif<br>écarté</div></div>
-    </div>
-
-    <div class="cv-foot">
-      <span>Périmètre connu</span><span class="sep"></span>
-      <span>Méthode validée</span><span class="sep"></span>
-      <span>Résultat à l'identique du calcul actuel</span>
-    </div>
+    <div class="cv-rule"></div>
   </div>
 </div>
 
@@ -758,7 +726,7 @@
       <div class="ccp">102 fonctions identifiées, réparties en 4 modules, avec leur plan de traduction, la table de correspondances SAS → Python et la structure de code prête à remplir. Le travail de compréhension est terminé.</div>
     </div>
     <div class="cc-card" style="border-color:rgba(176,9,27,.4);">
-      <div class="cct" style="color:#ffb3bb;">Étapes C & D — À venir</div>
+      <div class="cct" style="color:#f0a3aa;">Étapes C & D — À venir</div>
       <div class="ccp">L'écriture des 102 fonctions (étape C, traduction guidée) puis la mise en orchestration avec Airflow (étape D) sont les deux dernières phases. L'étape C démarre dès validation de l'approche présentée aujourd'hui.</div>
     </div>
   </div>
